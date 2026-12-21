@@ -1,0 +1,4 @@
+﻿UnityPy==1.25.4
+Pillow==13.0.0
+numpy==2.5.5
+etcpak==0.9.15

@@ -1,2 +1,85 @@
-# scope-retexture-black
-Retexture of Tarkov Scopes in Black/Grey
+﻿# Scope Retexture - Black
+
+Retexture of Tarkov scopes in black/grey.
+
+Server mod for **SPT 4.1.x** (built and tested on 4.1.6). Adds a black copy of five scopes as separate items, named
+"&lt;original name&gt; (Black)". Everything except the look is the original's: stats, mounts, flea rules, handbook and
+flea price, and trader offers. The mod changes no game file, no other mod's file and no bot loadout, loot table or preset.
+
+| Original | Black copy id |
+|---|---|
+| Vortex Razor HD Gen.2 1-6x24 `618ba27d9008e4636a67f61d` | `6b286c00c982ebadbcf8979f` |
+| Schmidt & Bender PM II 1-8x24 `617151c1d92c473c770214ab` | `6b286c0009bb4a8c699ce529` |
+| SIG Sauer TANGO6T 1-6x24 `6567e7681265c8a131069b0f` | `6b286c0068b4e331d0a25fdc` |
+| Schmidt & Bender PM II 3-20x50 `61714eec290d254f5e6b2ffc` | `6b286c006cc75989bfb43133` |
+| Schmidt & Bender PM II 5-25x56 `62850c28da09541f43158cca` | `6b286c00c8dbf0ca53ebca7f` |
+
+## Install
+
+Download the release zip and extract it into your SPT folder (it contains `SPT\user\mods\ScopeRetextureBlack\`).
+If your server folder is named differently (for example `SPT_Runtime`), move `user\mods\ScopeRetextureBlack` there.
+Restart the server. Client-side nothing is needed: the server sends the bundles.
+
+## What the server does
+
+`server/Mod.cs`, load order `TraderRegistration + 1` (after the database, other mods' items and the traders are
+loaded; before profiles and the trader/flea snapshots):
+
+- Clones each original with `CustomItemService.CreateItemFromClone` (handbook parent and price, flea price) and
+  points the copy's `Prefab.Path` at this mod's bundle.
+- Locales in every language: original name + " (Black)"; short name and description unchanged.
+- Adds the copy to every slot, chamber and grid filter and every conflict list that contains the original, so it
+  fits every mount the original fits, including mounts added by other mods loaded before it.
+- Copies every trader offer of the original: same cash or barter scheme, loyalty level, stock and buy limit, and
+  quest unlock (`questassort`). Offer ids are deterministic.
+- Item ids are fixed: `6b286c00` + the first 16 hex digits of `md5("ScopeRetextureBlack:item:<original id>")`.
+  At load the mod refuses an id that is already taken and logs it.
+
+## How the textures were made
+
+The bundles are recoloured copies of the bundle the game shows for each scope (WTT-ContentBackport's version where
+it overrides the vanilla one). Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
+All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
+
+| Scope | Tool and settings |
+|---|---|
+| Razor HD Gen.2 | `retexture.py --target 0.1156 --tint 1.022,0.993,0.999 --format BC7`, then `neutral_spec.py <bundle> LOD0 _SpecColor` |
+| PM II 1-8x24 | `retexture.py --target 0.1213 --tint 1.022,0.993,0.999 --format BC7` |
+| TANGO6T | `retexture.py --target 0.096 --tint 1.022,0.993,0.999 --format BC7 --keep-green`, then `neutral_spec.py` on LOD0 and LOD1 |
+| PM II 3-20x50 | `recolor_tan.py --names <LOD0_diff>,<LOD1_diff> --target 0.0927 --tint 1.022,0.993,0.999 --ref-spread 1.242 --hue-lo 14,22`, then `neutral_spec.py <bundle> LOD0 _SpecColor` |
+| PM II 5-25x56 | as the 3-20x50, `--target 0.1367` (WTT bundle, `_Color` 0.703) |
+
+Notes:
+
+- The tint `1.022,0.993,0.999` is the albedo hue of the Trijicon VUDU, applied luminance-neutral.
+- Always encode as **BC7**: DXT5 on near-black greys produces green/magenta block noise.
+- Tan finishes often come with warm `_SpecColor` / `_ReflectColor` on the material; `neutral_spec.py` and
+  `set_material_colors.py` replace them with a neutral grey of the same luminance, otherwise highlights stay tan.
+- `retexture.py` greys the whole albedo; `recolor_tan.py` only changes tan pixels (scopes that mix tan and black
+  parts). `--keep-green` and `--hue-lo` keep green and red/orange markings.
+- UnityPy stops mip chains at 4x4; the scripts pad the missing levels so the mip count matches the original.
+
+## Build
+
+Requirements: .NET 10 SDK, an SPT 4.1.x install (for the server assemblies), Python 3.12.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r tools\requirements.txt
+
+# 1. recolour: run the tools\recolor scripts on copies of the scope bundles (see the table above)
+#    and put the results in source_bundles\ under their original file names
+# 2. give each bundle its own key and internal name -> dist\
+.venv\Scripts\python tools\build_bundles.py --spt C:\path\to\SPT
+# 3. build, deploy into the install and write the release zips to package\
+dotnet build server -c Release -p:SptDir=C:\path\to\SPT
+```
+
+Stop the SPT server before step 3 (it locks the mod's DLL). Bundles are not in this repository; they contain game
+assets. After replacing a mod bundle, also delete its folder in `<server>\user\cache\bundles\`, or the server may keep
+serving the old copy.
+
+## License
+
+Code: MIT (see `LICENSE`). The bundles in the release are derived from Escape from Tarkov assets (Battlestate Games)
+via WTT-ContentBackport and are not covered by the MIT license.

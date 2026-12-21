@@ -1,0 +1,78 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>ScopeRetextureBlack</AssemblyName>
+    <RootNamespace>ScopeRetextureBlack</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
+    <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
+    <!-- Server folder: "SPT" on a stock 4.x install; some installs name it "SPT_Runtime" -->
+    <SptServerFolder Condition="'$(SptServerFolder)' == '' And Exists('$(SptDir)\SPT_Runtime\SPTarkov.Server.Core.dll')">SPT_Runtime</SptServerFolder>
+    <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT</SptServerFolder>
+    <SptServer>$(SptDir)\$(SptServerFolder)</SptServer>
+    <DeployDir>$(SptServer)\user\mods\ScopeRetextureBlack</DeployDir>
+    <RepoRoot>$(MSBuildProjectDirectory)\..</RepoRoot>
+    <DistDir>$(RepoRoot)\dist</DistDir>
+    <PackageDir>$(RepoRoot)\package</PackageDir>
+  </PropertyGroup>
+
+  <!-- SPT 4.1.x server assemblies from the install; never copied to the output -->
+  <ItemGroup>
+    <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptServer)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.Common"><HintPath>$(SptServer)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.DI"><HintPath>$(SptServer)\SPTarkov.DI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SemanticVersioning"><HintPath>$(SptServer)\SemanticVersioning.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!--
+    Release build: deploys the DLL + bundles (from tools\build_bundles.py) into the SPT install, and writes
+    package\ScopeRetextureBlack-<version>.zip (standard SPT\user\mods layout, for releases) and
+    package\ScopeRetextureBlack-<version>-<server folder>.zip when the install uses another server folder name.
+  -->
+  <Target Name="DeployAndPackage" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Error Condition="!Exists('$(DistDir)\bundles.json')" Text="dist\bundles.json missing: run tools\build_bundles.py first" />
+    <ItemGroup>
+      <_Bundles Include="$(DistDir)\bundles\**\*" />
+      <_ZipRoots Include="SPT" />
+      <_ZipRoots Include="$(SptServerFolder)" Condition="'$(SptServerFolder)' != 'SPT'" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(DeployDir)" />
+    <!-- DLL first: if a running server locks it, the build fails before the old bundles are removed -->
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+    <RemoveDir Directories="$(DeployDir)\bundles" />
+    <Copy SourceFiles="$(DistDir)\bundles.json" DestinationFolder="$(DeployDir)" />
+    <Copy SourceFiles="@(_Bundles)" DestinationFiles="@(_Bundles->'$(DeployDir)\bundles\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="[ScopeRetextureBlack] deployed to $(DeployDir)" />
+
+    <RemoveDir Directories="$(PackageDir)" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="ZipOne" Properties="ZipRoot=%(_ZipRoots.Identity);Configuration=$(Configuration);SptDir=$(SptDir)" />
+  </Target>
+
+  <Target Name="ZipOne">
+    <PropertyGroup>
+      <_Stage>$(PackageDir)\stage-$(ZipRoot)</_Stage>
+      <_ModStage>$(_Stage)\$(ZipRoot)\user\mods\ScopeRetextureBlack</_ModStage>
+      <_ZipName Condition="'$(ZipRoot)' == 'SPT'">ScopeRetextureBlack-$(Version).zip</_ZipName>
+      <_ZipName Condition="'$(ZipRoot)' != 'SPT'">ScopeRetextureBlack-$(Version)-$(ZipRoot).zip</_ZipName>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ZBundles Include="$(DistDir)\bundles\**\*" />
+      <_ZDll Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\$(AssemblyName).dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ZDll)" DestinationFolder="$(_ModStage)" />
+    <Copy SourceFiles="$(DistDir)\bundles.json" DestinationFolder="$(_ModStage)" />
+    <Copy SourceFiles="@(_ZBundles)" DestinationFiles="@(_ZBundles->'$(_ModStage)\bundles\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(_Stage)" DestinationFile="$(PackageDir)\$(_ZipName)" Overwrite="true" />
+    <RemoveDir Directories="$(_Stage)" />
+    <Message Importance="high" Text="[ScopeRetextureBlack] package\$(_ZipName)" />
+  </Target>
+
+</Project>
