@@ -18,7 +18,7 @@
 - Changes no game files, other mods' files, bot loadouts or loot tables
 
 ### Installation
-Extract the zip into your SPT folder. It contains `SPT\user\mods\ScopeRetextureBlack`. Restart the server. No client plugin is needed.
+Extract the zip into your SPT folder. It contains `SPT_Runtime\user\mods\ScopeRetextureBlack`. Restart the server. No client plugin is needed.
 
 ### Compatibility
 Built and tested on SPT 4.1.6. Works with WTT-ContentBackport, whose scope models the black versions are based on.
