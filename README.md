@@ -44,7 +44,7 @@ All brightness targets are texture medians in sRGB, chosen so `median x material
 
 | Scope | Tool and settings |
 |---|---|
-| Razor HD Gen.2 | `retexture.py --target 0.1156 --tint 1.022,0.993,0.999 --format BC7`, then `neutral_spec.py <bundle> LOD0 _SpecColor`, then less shine: `set_material_colors.py <bundle> "<base>_LOD0:_SpecColor=0.70,_ReflectColor=0.50" "<base>_LOD1:_SpecColor=0.52,_ReflectColor=0.82"`, then `compress_highlights.py <bundle> <out> --names <LOD0_diff>,<LOD1_diff> --ratio 1.6` (bright patches down to the Vudu/BRAVO4/ACOG spread; white markings kept) |
+| Razor HD Gen.2 | `retexture.py --target 0.1156 --tint 1.022,0.993,0.999 --format BC7`, then `neutral_spec.py <bundle> LOD0 _SpecColor`, then less shine: `set_material_colors.py <bundle> "<base>_LOD0:_SpecColor=0.70,_ReflectColor=0.555" "<base>_LOD1:_SpecColor=0.52,_ReflectColor=0.91"`, then `compress_highlights.py <bundle> <out> --names <LOD0_diff>,<LOD1_diff> --ratio 1.6` (bright patches down to the Vudu/BRAVO4/ACOG spread; white markings kept) |
 | PM II 1-8x24 | `retexture.py --target 0.1213 --tint 1.022,0.993,0.999 --format BC7` |
 | TANGO6T | `retexture.py --target 0.096 --tint 1.022,0.993,0.999 --format BC7 --keep-green`, then `neutral_spec.py` on LOD0 and LOD1 |
 | PM II 3-20x50 | `recolor_tan.py --names <LOD0_diff>,<LOD1_diff> --target 0.0927 --tint 1.022,0.993,0.999 --ref-spread 1.242 --hue-lo 14,22`, then `neutral_spec.py <bundle> LOD0 _SpecColor` |
