@@ -10,6 +10,9 @@
     <Version>1.0.0</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- SourceLink rejects SHA-256 commit ids (this repo uses the SHA-256 object format) -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
 
     <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
     <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
