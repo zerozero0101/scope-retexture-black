@@ -16,9 +16,8 @@
 
     <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
     <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
-    <!-- Server folder: "SPT" on a stock 4.x install; some installs name it "SPT_Runtime" -->
-    <SptServerFolder Condition="'$(SptServerFolder)' == '' And Exists('$(SptDir)\SPT_Runtime\SPTarkov.Server.Core.dll')">SPT_Runtime</SptServerFolder>
-    <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT</SptServerFolder>
+    <!-- Server folder: "SPT_Runtime" on SPT 4.1+ (SP Forge checks this), "SPT" on 4.0 -->
+    <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT_Runtime</SptServerFolder>
     <SptServer>$(SptDir)\$(SptServerFolder)</SptServer>
     <DeployDir>$(SptServer)\user\mods\ScopeRetextureBlack</DeployDir>
     <RepoRoot>$(MSBuildProjectDirectory)\..</RepoRoot>
@@ -36,15 +35,13 @@
 
   <!--
     Release build: deploys the DLL + bundles (from tools\build_bundles.py) into the SPT install, and writes
-    package\ScopeRetextureBlack-<version>.zip (standard SPT\user\mods layout, for releases) and
-    package\ScopeRetextureBlack-<version>-<server folder>.zip when the install uses another server folder name.
+    package\ScopeRetextureBlack-<version>.zip (SPT_Runtime\user\mods layout, as SPT 4.1 and SP Forge expect).
   -->
   <Target Name="DeployAndPackage" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Error Condition="!Exists('$(DistDir)\bundles.json')" Text="dist\bundles.json missing: run tools\build_bundles.py first" />
     <ItemGroup>
       <_Bundles Include="$(DistDir)\bundles\**\*" />
-      <_ZipRoots Include="SPT" />
-      <_ZipRoots Include="$(SptServerFolder)" Condition="'$(SptServerFolder)' != 'SPT'" />
+      <_ZipRoots Include="SPT_Runtime" />
     </ItemGroup>
 
     <MakeDir Directories="$(DeployDir)" />
@@ -63,8 +60,8 @@
     <PropertyGroup>
       <_Stage>$(PackageDir)\stage-$(ZipRoot)</_Stage>
       <_ModStage>$(_Stage)\$(ZipRoot)\user\mods\ScopeRetextureBlack</_ModStage>
-      <_ZipName Condition="'$(ZipRoot)' == 'SPT'">ScopeRetextureBlack-$(Version).zip</_ZipName>
-      <_ZipName Condition="'$(ZipRoot)' != 'SPT'">ScopeRetextureBlack-$(Version)-$(ZipRoot).zip</_ZipName>
+      <_ZipName Condition="'$(ZipRoot)' == 'SPT_Runtime'">ScopeRetextureBlack-$(Version).zip</_ZipName>
+      <_ZipName Condition="'$(ZipRoot)' != 'SPT_Runtime'">ScopeRetextureBlack-$(Version)-$(ZipRoot).zip</_ZipName>
     </PropertyGroup>
     <ItemGroup>
       <_ZBundles Include="$(DistDir)\bundles\**\*" />

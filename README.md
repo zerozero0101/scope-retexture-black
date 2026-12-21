@@ -18,8 +18,7 @@ flea price, and trader offers. The mod changes no game file, no other mod's file
 
 ## Install
 
-Download the release zip and extract it into your SPT folder (it contains `SPT\user\mods\ScopeRetextureBlack\`).
-If your server folder is named differently (for example `SPT_Runtime`), move `user\mods\ScopeRetextureBlack` there.
+Download the release zip and extract it into your SPT folder (it contains `SPT_Runtime\user\mods\ScopeRetextureBlack\`, the SPT 4.1 layout).
 Restart the server. Client-side nothing is needed: the server sends the bundles.
 
 ## What the server does
