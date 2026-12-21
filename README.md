@@ -2,6 +2,8 @@
 
 Retexture of Tarkov scopes in black/grey.
 
+![Black Razor, PM II 1-8x24 and TANGO6T in game](docs/preview.png)
+
 Server mod for **SPT 4.1.x** (built and tested on 4.1.6). Adds a black copy of five scopes as separate items, named
 "&lt;original name&gt; (Black)". Everything except the look is the original's: stats, mounts, flea rules, handbook and
 flea price, and trader offers. The mod changes no game file, no other mod's file and no bot loadout, loot table or preset.
