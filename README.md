@@ -40,6 +40,12 @@ time it starts with the mod, so an update never overwrites your settings.
 | `Tango6TOriginalReticle` | The TANGO6T (Black) uses the reticle of the Vortex Razor HD Gen.2, with the three thick lines at half thickness. | The TANGO6T (Black) keeps the TANGO6T's original reticle. |
 | `VuduOriginalReticle` | Every EOTech Vudu 1-6x24 gets a new reticle: no outer circle, and three black lines from the edge of the lens to the red crosshair. | The Vudu isn't changed at all. |
 
+The new reticles in game (both settings `false`):
+
+| TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 |
+|---|---|
+| ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) |
+
 - The scopes stay black with either setting; only the reticle changes.
 - The Vudu setting applies to the game's own Vudu, not to a copy, so it also affects the ones you already own and the ones bots carry.
 - Restart the server and the game after a change.

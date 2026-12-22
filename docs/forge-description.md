@@ -25,6 +25,14 @@ The server creates `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json` on th
 - `Tango6TOriginalReticle`: `false` (default) gives the TANGO6T (Black) the Vortex Razor HD reticle with thinner thick lines; `true` keeps its original reticle.
 - `VuduOriginalReticle`: `false` (default) gives every EOTech Vudu 1-6x24 a reticle without the outer circle and with three black lines; `true` leaves the Vudu unchanged.
 
+**TANGO6T (Black) with the new reticle**
+
+![TANGO6T (Black)](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_tango6t.png)
+
+**EOTech Vudu with the new reticle**
+
+![EOTech Vudu](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_vudu.png)
+
 ### CompatibilityBuilt and tested on SPT 4.1.6 and 4.1.7. Works with WTT-ContentBackport, whose scope models the black versions are based on.
 
 Source and recolour tools: https://github.com/zerozero0101/scope-retexture-black
