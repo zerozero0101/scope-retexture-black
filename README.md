@@ -19,7 +19,7 @@ The mod changes no game file, no other mod's file and no bot loadout, loot table
 
 # Reticle Retexture
 
-Changed the Reticles in the Tango6T and the Vudu. These are the mod's defaults. You can change them to the default reticles in the config.json, explained below.
+Changed the reticles of the Tango6T and the Vudu. These are the mod's defaults. You can change them to the default reticles in the config.json, explained below.
 
 | TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 |
 |---|---|
