@@ -37,8 +37,8 @@ time it starts with the mod, so an update never overwrites your settings.
 
 | Setting | `false` (default) | `true` |
 |---|---|---|
-| `Tango6TOriginalReticle` | The TANGO6T (Black) uses the reticle of the Vortex Razor HD Gen.2, with the three thick lines at half thickness. | The TANGO6T (Black) keeps the TANGO6T's original reticle. |
-| `VuduOriginalReticle` | Every EOTech Vudu 1-6x24 gets a new reticle: no outer circle, and three black lines from the edge of the lens to the red crosshair. | The Vudu isn't changed at all. |
+| `Tango6TOriginalReticle` | Uses the Razor HD Reticle | Uses the original Tango6T reticle |
+| `VuduOriginalReticle` | Uses the custom reticle shown in the screenshot | Uses the original Vudu reticle |
 
 The new reticles in game (both settings `false`):
 
@@ -46,9 +46,6 @@ The new reticles in game (both settings `false`):
 |---|---|
 | ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) |
 
-- The scopes stay black with either setting; only the reticle changes.
-- The Vudu setting applies to the game's own Vudu, not to a copy, so it also affects the ones you already own and the ones bots carry.
-- Restart the server and the game after a change.
 - If the file is broken or a setting is missing, the server console shows a warning and `false` is used. Delete the file to get a new one.
 ## What the server does
 
@@ -65,13 +62,6 @@ loaded; before profiles and the trader/flea snapshots):
 - Item ids are fixed: `6b286c00` + the first 16 hex digits of `md5("ScopeRetextureBlack:item:<original id>")`.
   At load the mod refuses an id that is already taken and logs it.
 
-## How the textures were made
-
-The bundles are recoloured copies of the bundle the game shows for each scope (WTT-ContentBackport's version where
-it overrides the vanilla one). Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
-The TANGO6T's second bundle (`<base>.razor_reticle.bundle` in `source_bundles\`) also went through `reticle_swap.py` and `thin_posts.py`.
-The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`.
-All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
 
 | Scope | Tool and settings |
 |---|---|
@@ -80,6 +70,16 @@ All brightness targets are texture medians in sRGB, chosen so `median x material
 | TANGO6T | `retexture.py --target 0.096 --tint 1.022,0.993,0.999 --format BC7 --keep-green`, then `neutral_spec.py` on LOD0 and LOD1 |
 | PM II 3-20x50 | `recolor_tan.py --names <LOD0_diff>,<LOD1_diff> --target 0.0927 --tint 1.022,0.993,0.999 --ref-spread 1.242 --hue-lo 14,22`, then `neutral_spec.py <bundle> LOD0 _SpecColor` |
 | PM II 5-25x56 | as the 3-20x50, `--target 0.1367` (WTT bundle, `_Color` 0.703) |
+
+
+
+## How the textures were made
+
+The bundles are recoloured copies of the bundle the game shows for each scope (WTT-ContentBackport's version where
+it overrides the vanilla one). Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
+The TANGO6T's second bundle (`<base>.razor_reticle.bundle` in `source_bundles\`) also went through `reticle_swap.py` and `thin_posts.py`.
+The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`.
+All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
 
 Notes:
 
