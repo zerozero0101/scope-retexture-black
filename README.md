@@ -17,6 +17,15 @@ The mod changes no game file, no other mod's file and no bot loadout, loot table
 | Schmidt & Bender PM II 3-20x50 `61714eec290d254f5e6b2ffc` | `6b286c006cc75989bfb43133` |
 | Schmidt & Bender PM II 5-25x56 `62850c28da09541f43158cca` | `6b286c00c8dbf0ca53ebca7f` |
 
+# Reticle Retexture
+
+Changed the Reticles in the Tango6T and the Vudu. These are the mod's defaults. You can change them to the default reticles in the config.json, explained below.
+
+| TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 |
+|---|---|
+| ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) |
+
+
 ## Install
 
 Download the release zip and extract it into your SPT folder (it contains `SPT_Runtime\user\mods\ScopeRetextureBlack\`, the SPT 4.1 layout).
@@ -25,8 +34,9 @@ game's temp files in the launcher.
 
 ## Settings (config.json)
 
-The file is `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json`. It isn't in the zip: the server creates it the first
-time it starts with the mod, so an update never overwrites your settings.
+The mod has a config file, `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json`. It's not shipped in the zip and created automatically when server starts with the mod for the first time (or the file is absent). 
+
+In the config.json you can set which reticle you want to use:
 
 ```json
 {
@@ -40,13 +50,9 @@ time it starts with the mod, so an update never overwrites your settings.
 | `Tango6TOriginalReticle` | Uses the Razor HD Reticle | Uses the original Tango6T reticle |
 | `VuduOriginalReticle` | Uses the custom reticle shown in the screenshot | Uses the original Vudu reticle |
 
-The new reticles in game (both settings `false`):
-
-| TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 |
-|---|---|
-| ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) |
-
 - If the file is broken or a setting is missing, the server console shows a warning and `false` is used. Delete the file to get a new one.
+
+
 ## What the server does
 
 `server/Mod.cs`, load order `TraderRegistration + 1` (after the database, other mods' items and the traders are
