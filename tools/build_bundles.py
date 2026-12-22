@@ -1,4 +1,4 @@
-﻿"""Turn the black-retextured scope bundles in source_bundles\\ into standalone mod bundles.
+"""Turn the black-retextured scope bundles in source_bundles\\ into standalone mod bundles.
 
 Each source bundle is a recoloured copy of the bundle the game shows for that scope
 (WTT-ContentBackport's override where it has one). This script only gives each copy its own
@@ -7,6 +7,7 @@ bundle key and internal CAB name, so it loads next to the original, and writes:
   dist/bundles.json       (dependency keys copied from the source bundle's manifest entry)
 
 Must stay in sync with Mod.cs: new key = assets/content/items/scoperetextureblack/<base>_black.bundle
+A second version of a scope is <base>.<variant>.bundle -> <base>_black_<variant>.bundle.
 
 Usage: python tools\\build_bundles.py --spt <SPT install folder>
 """
@@ -23,9 +24,10 @@ SRC = os.path.join(ROOT, "source_bundles")
 DIST = os.path.join(ROOT, "dist")
 NEW_FOLDER = "assets/content/items/scoperetextureblack/"
 OLD_FOLDER = "assets/content/items/mods/scopes/"
+FROM_GAME = {"scope_30mm_eotech_vudu_1_6x24.lines_reticle.bundle"}  # made from the game's own bundle, not WTT's
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--spt", default=r"E:\SPT")
+ap.add_argument("--spt", default=r"E:\spt4")
 args = ap.parse_args()
 
 
@@ -54,9 +56,9 @@ def replace_strings(node, old, new):
 
 
 def build(file_name):
-    base = file_name[: -len(".bundle")]
-    old_key = OLD_FOLDER + file_name
-    new_key = f"{NEW_FOLDER}{base}_black.bundle"
+    base, _, variant = file_name[: -len(".bundle")].partition(".")
+    old_key = f"{OLD_FOLDER}{base}.bundle"
+    new_key = f"{NEW_FOLDER}{base}_black{'_' + variant if variant else ''}.bundle"
     env = UnityPy.load(os.path.join(SRC, file_name))
     bundle = env.file
 
@@ -95,7 +97,7 @@ def build(file_name):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "wb") as f:
         f.write(bundle.save(packer="lz4"))
-    deps = wtt.get(old_key) or vanilla.get(old_key, {}).get("Dependencies", [])
+    deps = (file_name not in FROM_GAME and wtt.get(old_key)) or vanilla.get(old_key, {}).get("Dependencies", [])
     print(f"{file_name} -> {new_key} ({old_cab} -> {new_cab}, {fixed} objects, {os.path.getsize(dst) // 1024} KB)")
     return {"key": new_key, "dependencyKeys": deps}
 

@@ -7,7 +7,7 @@
     <RootNamespace>ScopeRetextureBlack</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- SourceLink rejects SHA-256 commit ids (this repo uses the SHA-256 object format) -->
@@ -15,7 +15,7 @@
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
 
     <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
-    <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
+    <SptDir Condition="'$(SptDir)' == ''">E:\spt4</SptDir>
     <!-- Server folder: "SPT_Runtime" on SPT 4.1+ (SP Forge checks this), "SPT" on 4.0 -->
     <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT_Runtime</SptServerFolder>
     <SptServer>$(SptDir)\$(SptServerFolder)</SptServer>

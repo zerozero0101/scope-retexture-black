@@ -1,12 +1,13 @@
-﻿# Scope Retexture - Black
+# Scope Retexture - Black
 
 Retexture of Tarkov scopes in black/grey.
 
 ![Black Razor, PM II 1-8x24 and TANGO6T in game](docs/preview.png)
 
-Server mod for **SPT 4.1.x** (built and tested on 4.1.6). Adds a black copy of five scopes as separate items, named
-"&lt;original name&gt; (Black)". Everything except the look is the original's: stats, mounts, flea rules, handbook and
-flea price, and trader offers. The mod changes no game file, no other mod's file and no bot loadout, loot table or preset.
+Server mod for **SPT 4.1.x** (built and tested on 4.1.6 and 4.1.7). Adds a black copy of five scopes as separate items, named
+"&lt;original name&gt; (Black)". Everything except the look, and the reticle of the TANGO6T (see Settings), is the original's: stats, mounts, flea rules, handbook and
+flea price, and trader offers. It also gives the original EOTech Vudu a new reticle, which can be switched off (see Settings).
+The mod changes no game file, no other mod's file and no bot loadout, loot table or preset.
 
 | Original | Black copy id |
 |---|---|
@@ -19,8 +20,30 @@ flea price, and trader offers. The mod changes no game file, no other mod's file
 ## Install
 
 Download the release zip and extract it into your SPT folder (it contains `SPT_Runtime\user\mods\ScopeRetextureBlack\`, the SPT 4.1 layout).
-Restart the server. Client-side nothing is needed: the server sends the bundles.
+Restart the server. Client-side nothing is needed: the server sends the bundles. When you update from an older version, also clear the
+game's temp files in the launcher.
 
+## Settings (config.json)
+
+The file is `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json`. It isn't in the zip: the server creates it the first
+time it starts with the mod, so an update never overwrites your settings.
+
+```json
+{
+  "Tango6TOriginalReticle": false,
+  "VuduOriginalReticle": false
+}
+```
+
+| Setting | `false` (default) | `true` |
+|---|---|---|
+| `Tango6TOriginalReticle` | The TANGO6T (Black) uses the reticle of the Vortex Razor HD Gen.2, with the three thick lines at half thickness. | The TANGO6T (Black) keeps the TANGO6T's original reticle. |
+| `VuduOriginalReticle` | Every EOTech Vudu 1-6x24 gets a new reticle: no outer circle, and three black lines from the edge of the lens to the red crosshair. | The Vudu isn't changed at all. |
+
+- The scopes stay black with either setting; only the reticle changes.
+- The Vudu setting applies to the game's own Vudu, not to a copy, so it also affects the ones you already own and the ones bots carry.
+- Restart the server and the game after a change.
+- If the file is broken or a setting is missing, the server console shows a warning and `false` is used. Delete the file to get a new one.
 ## What the server does
 
 `server/Mod.cs`, load order `TraderRegistration + 1` (after the database, other mods' items and the traders are
@@ -40,6 +63,8 @@ loaded; before profiles and the trader/flea snapshots):
 
 The bundles are recoloured copies of the bundle the game shows for each scope (WTT-ContentBackport's version where
 it overrides the vanilla one). Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
+The TANGO6T's second bundle (`<base>.razor_reticle.bundle` in `source_bundles\`) also went through `reticle_swap.py` and `thin_posts.py`.
+The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`.
 All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
 
 | Scope | Tool and settings |
@@ -82,5 +107,5 @@ serving the old copy.
 
 ## License
 
-Code: MIT (see `LICENSE`). The bundles in the release are derived from Escape from Tarkov assets (Battlestate Games)
-via WTT-ContentBackport and are not covered by the MIT license.
+Code: MIT (see `LICENSE`). The bundles in the release are derived from Escape from Tarkov assets (Battlestate Games),
+most of them via WTT-ContentBackport, and are not covered by the MIT license.

@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
@@ -20,7 +21,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Scope Retexture - Black";
     public string Author { get; init; } = "zerozero0101";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.1");
+    public SemanticVersioning.Version Version { get; init; } = new("1.1.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -64,15 +65,27 @@ public class BlackScopes(
         ("62850c28da09541f43158cca", "6b286c00c8dbf0ca53ebca7f", "scope_34mm_s&b_pm_ii_5_25x56"),     // S&B PM II 5-25x56
     ];
 
+    private const string ConfigFile = "config.json";
+    private const string TangoSetting = "Tango6TOriginalReticle";
+    private const string VuduSetting = "VuduOriginalReticle";
+    private const string Tango6T = "6567e7681265c8a131069b0f";
+    private const string RazorReticleSuffix = "_razor_reticle";
+    private const string Vudu = "5b3b99475acfc432ff4dcbee"; // EOTech Vudu 1-6x24
+    private const string VuduBundle = BundleFolder + "scope_30mm_eotech_vudu_1_6x24_black_lines_reticle.bundle";
+
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         var modPath = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
+        var config = ReadConfig(System.IO.Path.Combine(modPath, ConfigFile));
+        logger.Info($"{Tag} TANGO6T (Black) reticle: {(config.Tango6T ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config.Vudu ? "original" : "black lines, no circle")}");
+        if (!config.Vudu) UseVuduLinesReticle(modPath);
         var made = 0;
         foreach (var s in Scopes)
         {
             try
             {
-                if (CreateBlackScope(s.Source, s.Id, s.Bundle, modPath)) made++;
+                var suffix = s.Source == Tango6T && !config.Tango6T ? RazorReticleSuffix : "";
+                if (CreateBlackScope(s.Source, s.Id, $"{s.Bundle}_black{suffix}", modPath)) made++;
             }
             catch (Exception e)
             {
@@ -83,6 +96,62 @@ public class BlackScopes(
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// config.json: true = the scope keeps its own reticle, false (default) = this mod's reticle.
+    /// A missing file is created; a broken one is left as it is, with a warning.
+    /// </summary>
+    private (bool Tango6T, bool Vudu) ReadConfig(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                File.WriteAllText(path, $"{{\n  \"{TangoSetting}\": false,\n  \"{VuduSetting}\": false\n}}\n");
+                logger.Info($"{Tag} {ConfigFile} not found, created it with the default settings");
+                return (false, false);
+            }
+
+            var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+            using var json = JsonDocument.Parse(File.ReadAllText(path), options);
+            return (ReadSetting(json.RootElement, TangoSetting), ReadSetting(json.RootElement, VuduSetting));
+        }
+        catch (JsonException e)
+        {
+            logger.Warning($"{Tag} {ConfigFile} is broken: {e.Message} Using the default settings (false). Fix it, or delete it to get a new one");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.Warning($"{Tag} {ConfigFile} could not be read or created: {e.Message} Using the default settings (false)");
+        }
+        return (false, false);
+    }
+
+    private bool ReadSetting(JsonElement root, string name)
+    {
+        if (root.ValueKind == JsonValueKind.Object)
+            foreach (var p in root.EnumerateObject())
+                if (p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
+                    && p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    return p.Value.GetBoolean();
+        logger.Warning($"{Tag} {ConfigFile}: \"{name}\" must be there and be true or false. Using false");
+        return false;
+    }
+
+    /// <summary>The original Vudu (no copy) shows this mod's bundle: no outer circle, three black lines.</summary>
+    private void UseVuduLinesReticle(string modPath)
+    {
+        try
+        {
+            if (!templates.Items.TryGetValue(Vudu, out var vudu)) throw new Exception("not found");
+            if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", VuduBundle))) throw new Exception($"bundle {VuduBundle} missing");
+            vudu.Properties!.Prefab = new Prefab { Path = VuduBundle, Rcid = "" };
+        }
+        catch (Exception e)
+        {
+            logger.Error($"{Tag} Vudu {Vudu}: {e.Message}");
+        }
+    }
+
     private bool CreateBlackScope(MongoId src, MongoId id, string bundle, string modPath)
     {
         if (!templates.Items.TryGetValue(src, out var source))
@@ -90,7 +159,7 @@ public class BlackScopes(
         if (templates.Items.TryGetValue(id, out var clash))
             throw new Exception($"id already used by {clash.Name} ({clash.Id}); skipped");
 
-        var key = $"{BundleFolder}{bundle}_black.bundle";
+        var key = $"{BundleFolder}{bundle}.bundle";
         if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", key)))
             throw new Exception($"bundle {key} missing");
 
