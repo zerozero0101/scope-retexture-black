@@ -1,8 +1,8 @@
 """Give one scope the flat lens reticle of another and switch off its own 3D reticle.
 
 Usage: python reticle_swap.py <donor bundle> <target bundle> <output bundle>
-Donor: lens material with a _MarkTex image. Target: same lens shader, _MarkTex empty, ScopeData.Reticle set.
-Only touches the lens material, ScopeData.Reticle, one added texture and the bundle's preload list.
+Donor: lens material with a _MarkTex image. Target: same lens shader, _MarkTex empty, OpticSettings._aimModule._mesh set.
+Only touches the lens material, _aimModule._mesh (SPT 5), one added texture and the bundle's preload list.
 """
 import copy
 import sys
@@ -49,8 +49,8 @@ n = 0
 for o in list(t.objects):
     if o.type.name == "MonoBehaviour":
         b = o.read_typetree()
-        if "Reticle" in b and "NightVisionData" in b and b["Reticle"]["m_PathID"]:
-            b["Reticle"] = {"m_FileID": 0, "m_PathID": 0}
+        if "_aimModule" in b and b["_aimModule"]["_mesh"]["m_PathID"]:
+            b["_aimModule"]["_mesh"] = {"m_FileID": 0, "m_PathID": 0}  # same as the Razor, which has no 3D reticle
             o.save_typetree(b)
             n += 1
     elif o.type.name == "AssetBundle":

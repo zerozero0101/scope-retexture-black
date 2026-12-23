@@ -15,7 +15,7 @@ import UnityPy
 
 GAP_PX, LENS_PX = 9, 1070  # gap in screen pixels at a lens diameter of LENS_PX
 FOV_1X, FOV_6X = 24.0, 3.2
-UNITS = 0.5 / (0.0002 * 0.1)  # ScopeReticle Position.z / (Scale * OpticRetrice.SCALE_DECREASE_RATIO)
+UNITS = 0.5 / (0.0002 * 0.1)  # _aimModule: _position.z / (_scale * 0.1); same values as on 4.1, where the 0.1 comes from
 OUTER = 9000.0  # past the lens edge at 1x (5314)
 STRIDE0, COLOR_STRIDE = 40, 12  # stream 0: position, normal, tangent; stream 1: colour, uv
 
@@ -38,8 +38,8 @@ assert not (circle[idx].any(axis=1) ^ circle[idx].all(axis=1)).any()
 
 px = lambda fov: 2 * math.tan(math.radians(fov / 2)) * UNITS / LENS_PX  # mesh units per screen pixel
 full = pos + delta
-# the game draws the mesh with ScopeReticle.Rotation; x = 180 turns it upside down, so "down" on screen is +y here
-rot = next(r["Rotation"] for r in (o.read_typetree() for o in env.objects if o.type.name == "MonoBehaviour") if "Rotation" in r and "Scale" in r)
+# the game draws the mesh with OpticSettings._aimModule._rotation (SPT 5); x = 180 turns it upside down, so "down" on screen is +y here
+rot = next(r["_aimModule"]["_rotation"] for r in (o.read_typetree() for o in env.objects if o.type.name == "MonoBehaviour") if "_aimModule" in r)
 assert (round(rot["x"]), round(rot["y"]), round(rot["z"])) == (180, 0, 0), rot
 DOWN = 1
 tris, v = [], 0

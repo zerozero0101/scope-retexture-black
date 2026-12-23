@@ -1,10 +1,9 @@
 """Turn the black-retextured scope bundles in source_bundles\\ into standalone mod bundles.
 
-Each source bundle is a recoloured copy of the bundle the game shows for that scope
-(WTT-ContentBackport's override where it has one). This script only gives each copy its own
+Each source bundle is an edited copy of SPT 5's own (game) bundle for that scope. This script only gives each copy its own
 bundle key and internal CAB name, so it loads next to the original, and writes:
   dist/bundles/<newKey>   (lz4)
-  dist/bundles.json       (dependency keys copied from the source bundle's manifest entry)
+  dist/bundles.json       (dependency keys copied from the game's Windows.json)
 
 Must stay in sync with Mod.cs: new key = assets/content/items/scoperetextureblack/<base>_black.bundle
 A second version of a scope is <base>.<variant>.bundle -> <base>_black_<variant>.bundle.
@@ -24,10 +23,9 @@ SRC = os.path.join(ROOT, "source_bundles")
 DIST = os.path.join(ROOT, "dist")
 NEW_FOLDER = "assets/content/items/scoperetextureblack/"
 OLD_FOLDER = "assets/content/items/mods/scopes/"
-FROM_GAME = {"scope_30mm_eotech_vudu_1_6x24.lines_reticle.bundle"}  # made from the game's own bundle, not WTT's
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--spt", default=r"E:\spt4")
+ap.add_argument("--spt", default=r"E:\SPT")
 args = ap.parse_args()
 
 
@@ -37,9 +35,6 @@ def load_json(path):
 
 
 vanilla = load_json(os.path.join(args.spt, "EscapeFromTarkov_Data", "StreamingAssets", "Windows", "Windows.json"))
-server = next((os.path.join(args.spt, d) for d in ("SPT", "SPT_Runtime") if os.path.isdir(os.path.join(args.spt, d, "user"))), os.path.join(args.spt, "SPT"))
-wtt_path = os.path.join(server, "user", "mods", "WTT-ContentBackport", "bundles.json")
-wtt = {e["key"]: e.get("dependencyKeys", []) for e in load_json(wtt_path)["manifest"]} if os.path.isfile(wtt_path) else {}
 
 
 def replace_strings(node, old, new):
@@ -97,7 +92,7 @@ def build(file_name):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "wb") as f:
         f.write(bundle.save(packer="lz4"))
-    deps = (file_name not in FROM_GAME and wtt.get(old_key)) or vanilla.get(old_key, {}).get("Dependencies", [])
+    deps = vanilla[old_key]["Dependencies"]
     print(f"{file_name} -> {new_key} ({old_cab} -> {new_cab}, {fixed} objects, {os.path.getsize(dst) // 1024} KB)")
     return {"key": new_key, "dependencyKeys": deps}
 

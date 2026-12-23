@@ -4,9 +4,9 @@ Retexture of Tarkov scopes in black/grey.
 
 ![Black Razor, PM II 1-8x24 and TANGO6T in game](docs/preview.png)
 
-Server mod for **SPT 4.1.x** (built and tested on 4.1.6 and 4.1.7). Adds a black copy of five scopes as separate items, named
+Server mod for **SPT 5.0.x** (built and tested on 5.0.0). For SPT 4.1.x, download version 1.1.0. Adds a black copy of five scopes as separate items, named
 "&lt;original name&gt; (Black)". Everything except the look, and the reticle of the TANGO6T (see Settings), is the original's: stats, mounts, flea rules, handbook and
-flea price, and trader offers. It also gives the original EOTech Vudu a new reticle, which can be switched off (see Settings).
+flea price, and trader offers. It also gives the original EOTech Vudu and DEON March-F Shorty a new reticle, which can be switched off (see Settings).
 The mod changes no game file, no other mod's file and no bot loadout, loot table or preset.
 
 | Original | Black copy id |
@@ -19,16 +19,20 @@ The mod changes no game file, no other mod's file and no bot loadout, loot table
 
 # Reticle Retexture
 
-Changed the reticles of the Tango6T and the Vudu. These are the mod's defaults. You can change them to the default reticles in the config.json, explained below.
+Changed the reticles of the Tango6T, the Vudu and the March-F Shorty. These are the mod's defaults. You can change them to the default reticles in the config.json, explained below.
 
-| TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 |
-|---|---|
-| ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) |
+| TANGO6T 1-6x24 (Black) | EOTech Vudu 1-6x24 | DEON March-F Shorty 1-8x24 |
+|---|---|---|
+| ![View through the TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![View through the Vudu with three black lines and no outer circle](docs/reticle_vudu.png) | ![View through the March-F Shorty with no red circle](docs/reticle_march_f_shorty.png) |
+
+The March-F Shorty has no red circle, one more red mark on the left, right and bottom of the red crosshair, and black lines that touch it.
+
+SPT 5 can cut the top line of a reticle while the scope shakes from recoil. This is fixed for the Razor HD (Black), the TANGO6T (Black) and the March-F Shorty with its new reticle. The original scopes are not changed.
 
 
 ## Install
 
-Download the release zip and extract it into your SPT folder (it contains `SPT_Runtime\user\mods\ScopeRetextureBlack\`, the SPT 4.1 layout).
+Download the release zip and extract it into your SPT folder (it contains `SPT_Runtime\user\mods\ScopeRetextureBlack\`, the SPT 5 layout).
 Restart the server. Client-side nothing is needed: the server sends the bundles. When you update from an older version, also clear the
 game's temp files in the launcher.
 
@@ -41,7 +45,8 @@ In the config.json you can set which reticle you want to use:
 ```json
 {
   "Tango6TOriginalReticle": false,
-  "VuduOriginalReticle": false
+  "VuduOriginalReticle": false,
+  "MarchFShortyOriginalReticle": false
 }
 ```
 
@@ -49,6 +54,7 @@ In the config.json you can set which reticle you want to use:
 |---|---|---|
 | `Tango6TOriginalReticle` | Uses the Razor HD Reticle | Uses the original Tango6T reticle |
 | `VuduOriginalReticle` | Uses the custom reticle shown in the screenshot | Uses the original Vudu reticle |
+| `MarchFShortyOriginalReticle` | Uses the custom reticle shown in the screenshot | Uses the original March-F Shorty reticle |
 
 - If the file is broken or a setting is missing, the server console shows a warning and `false` is used. Delete the file to get a new one.
 
@@ -75,16 +81,17 @@ loaded; before profiles and the trader/flea snapshots):
 | PM II 1-8x24 | `retexture.py --target 0.1213 --tint 1.022,0.993,0.999 --format BC7` |
 | TANGO6T | `retexture.py --target 0.096 --tint 1.022,0.993,0.999 --format BC7 --keep-green`, then `neutral_spec.py` on LOD0 and LOD1 |
 | PM II 3-20x50 | `recolor_tan.py --names <LOD0_diff>,<LOD1_diff> --target 0.0927 --tint 1.022,0.993,0.999 --ref-spread 1.242 --hue-lo 14,22`, then `neutral_spec.py <bundle> LOD0 _SpecColor` |
-| PM II 5-25x56 | as the 3-20x50, `--target 0.1367` (WTT bundle, `_Color` 0.703) |
+| PM II 5-25x56 | as the 3-20x50, `--target 0.1367` |
 
 
 
 ## How the textures were made
 
-The bundles are recoloured copies of the bundle the game shows for each scope (WTT-ContentBackport's version where
-it overrides the vanilla one). Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
+The bundles are recoloured copies of SPT 5's own bundle for each scope. Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
 The TANGO6T's second bundle (`<base>.razor_reticle.bundle` in `source_bundles\`) also went through `reticle_swap.py` and `thin_posts.py`.
-The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`.
+The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`, and the
+March-F Shorty bundle (`<base>.arms_reticle.bundle`) the same with `march_lines.py`. `set_depth_bias.py <bundle> 0.3` then keeps the reticle whole under
+recoil in the Razor, both TANGO6T and the March-F Shorty bundles.
 All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
 
 Notes:
@@ -99,7 +106,7 @@ Notes:
 
 ## Build
 
-Requirements: .NET 10 SDK, an SPT 4.1.x install (for the server assemblies), Python 3.12.
+Requirements: .NET 10 SDK, an SPT 5 install (for the server assemblies), Python 3.12.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -114,10 +121,9 @@ dotnet build server -c Release -p:SptDir=C:\path\to\SPT
 ```
 
 Stop the SPT server before step 3 (it locks the mod's DLL). Bundles are not in this repository; they contain game
-assets. After replacing a mod bundle, also delete its folder in `<server>\user\cache\bundles\`, or the server may keep
-serving the old copy.
+assets.
 
 ## License
 
-Code: MIT (see `LICENSE`). The bundles in the release are derived from Escape from Tarkov assets (Battlestate Games),
-most of them via WTT-ContentBackport, and are not covered by the MIT license.
+Code: MIT (see `LICENSE`). The bundles in the release are derived from Escape from Tarkov assets (Battlestate Games)
+and are not covered by the MIT license.

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -21,8 +21,8 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Scope Retexture - Black";
     public string Author { get; init; } = "zerozero0101";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.1.0");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
+    public SemanticVersioning.Version Version { get; init; } = new("2.0.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
     public string? Url { get; init; }
@@ -35,7 +35,7 @@ public record ModMetadata : IModMetadata
 /// trader offers (cash or barter, loyalty level, buy limit, quest unlock) as the original.
 /// Bot loadouts, loot and presets are left alone.
 ///
-/// Runs after the database, other mods' items (WTT-ContentBackport loads at 100002) and the
+/// Runs after the database, other mods' items and the
 /// traders are loaded, and before profiles (600000) and the trader assort snapshot (700000).
 /// </summary>
 [Injectable(TypePriority = OnLoadOrder.TraderRegistration + 1)]
@@ -71,14 +71,18 @@ public class BlackScopes(
     private const string Tango6T = "6567e7681265c8a131069b0f";
     private const string RazorReticleSuffix = "_razor_reticle";
     private const string Vudu = "5b3b99475acfc432ff4dcbee"; // EOTech Vudu 1-6x24
+    private const string MarchSetting = "MarchFShortyOriginalReticle";
+    private const string MarchFShorty = "6a3ceaff7047a606b90f5321"; // DEON March-F Shorty 1-8x24
+    private const string MarchBundle = BundleFolder + "scope_30mm_march_f_shorty_1_8x24_black_arms_reticle.bundle";
     private const string VuduBundle = BundleFolder + "scope_30mm_eotech_vudu_1_6x24_black_lines_reticle.bundle";
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         var modPath = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
         var config = ReadConfig(System.IO.Path.Combine(modPath, ConfigFile));
-        logger.Info($"{Tag} TANGO6T (Black) reticle: {(config.Tango6T ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config.Vudu ? "original" : "black lines, no circle")}");
-        if (!config.Vudu) UseVuduLinesReticle(modPath);
+        logger.Info($"{Tag} TANGO6T (Black) reticle: {(config.Tango6T ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config.Vudu ? "original" : "black lines, no circle")}; March-F Shorty reticle: {(config.March ? "original" : "longer red arms, no circle")}");
+        if (!config.Vudu) UseReticle(Vudu, "Vudu", VuduBundle, modPath);
+        if (!config.March) UseReticle(MarchFShorty, "March-F Shorty", MarchBundle, modPath);
         var made = 0;
         foreach (var s in Scopes)
         {
@@ -100,20 +104,21 @@ public class BlackScopes(
     /// config.json: true = the scope keeps its own reticle, false (default) = this mod's reticle.
     /// A missing file is created; a broken one is left as it is, with a warning.
     /// </summary>
-    private (bool Tango6T, bool Vudu) ReadConfig(string path)
+    private (bool Tango6T, bool Vudu, bool March) ReadConfig(string path)
     {
         try
         {
             if (!File.Exists(path))
             {
-                File.WriteAllText(path, $"{{\n  \"{TangoSetting}\": false,\n  \"{VuduSetting}\": false\n}}\n");
+                File.WriteAllText(path, $"{{\n  \"{TangoSetting}\": false,\n  \"{VuduSetting}\": false,\n  \"{MarchSetting}\": false\n}}\n");
                 logger.Info($"{Tag} {ConfigFile} not found, created it with the default settings");
-                return (false, false);
+                return (false, false, false);
             }
 
             var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
             using var json = JsonDocument.Parse(File.ReadAllText(path), options);
-            return (ReadSetting(json.RootElement, TangoSetting), ReadSetting(json.RootElement, VuduSetting));
+            return (ReadSetting(json.RootElement, TangoSetting), ReadSetting(json.RootElement, VuduSetting),
+                ReadSetting(json.RootElement, MarchSetting));
         }
         catch (JsonException e)
         {
@@ -123,7 +128,7 @@ public class BlackScopes(
         {
             logger.Warning($"{Tag} {ConfigFile} could not be read or created: {e.Message} Using the default settings (false)");
         }
-        return (false, false);
+        return (false, false, false);
     }
 
     private bool ReadSetting(JsonElement root, string name)
@@ -137,18 +142,18 @@ public class BlackScopes(
         return false;
     }
 
-    /// <summary>The original Vudu (no copy) shows this mod's bundle: no outer circle, three black lines.</summary>
-    private void UseVuduLinesReticle(string modPath)
+    /// <summary>An original scope (no copy) shows this mod's bundle, where only the reticle differs.</summary>
+    private void UseReticle(string id, string name, string bundle, string modPath)
     {
         try
         {
-            if (!templates.Items.TryGetValue(Vudu, out var vudu)) throw new Exception("not found");
-            if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", VuduBundle))) throw new Exception($"bundle {VuduBundle} missing");
-            vudu.Properties!.Prefab = new Prefab { Path = VuduBundle, Rcid = "" };
+            if (!templates.Items.TryGetValue(id, out var scope)) throw new Exception("not found");
+            if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", bundle))) throw new Exception($"bundle {bundle} missing");
+            scope.Properties!.Prefab = new Prefab { Path = bundle, Rcid = "" };
         }
         catch (Exception e)
         {
-            logger.Error($"{Tag} Vudu {Vudu}: {e.Message}");
+            logger.Error($"{Tag} {name} {id}: {e.Message}");
         }
     }
 

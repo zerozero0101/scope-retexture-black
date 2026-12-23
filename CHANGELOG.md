@@ -1,4 +1,10 @@
-﻿# Changelog
+# Changelog
+
+## 2.0.0
+- For SPT 5.0.x. SPT 4.1.x stays on 1.1.0.
+- All five black scopes and the TANGO6T (Black) and EOTech Vudu reticles, rebuilt from SPT 5's own files.
+- The original DEON March-F Shorty 1-8x24 gets a new reticle: no red circle, one more red mark on the left, right and bottom, and black lines that touch the red crosshair. Set `"MarchFShortyOriginalReticle": true` in `config.json` to get the original back.
+- Fixed SPT 5 cutting the top line of the reticle under recoil on the Razor HD (Black), the TANGO6T (Black) and the March-F Shorty with its new reticle.
 
 ## 1.1.0
 - The TANGO6T 1-6x24 (Black) now uses the reticle of the Vortex Razor HD Gen.2, with the three thick lines at half thickness.

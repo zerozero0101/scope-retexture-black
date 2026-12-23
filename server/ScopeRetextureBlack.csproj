@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,7 +7,7 @@
     <RootNamespace>ScopeRetextureBlack</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.1.0</Version>
+    <Version>2.0.0</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- SourceLink rejects SHA-256 commit ids (this repo uses the SHA-256 object format) -->
@@ -15,7 +15,7 @@
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
 
     <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
-    <SptDir Condition="'$(SptDir)' == ''">E:\spt4</SptDir>
+    <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
     <!-- Server folder: "SPT_Runtime" on SPT 4.1+ (SP Forge checks this), "SPT" on 4.0 -->
     <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT_Runtime</SptServerFolder>
     <SptServer>$(SptDir)\$(SptServerFolder)</SptServer>
@@ -25,7 +25,7 @@
     <PackageDir>$(RepoRoot)\package</PackageDir>
   </PropertyGroup>
 
-  <!-- SPT 4.1.x server assemblies from the install; never copied to the output -->
+  <!-- SPT 5 server assemblies from the install; never copied to the output -->
   <ItemGroup>
     <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptServer)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="SPTarkov.Common"><HintPath>$(SptServer)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
