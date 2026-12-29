@@ -7,14 +7,19 @@
     <RootNamespace>ScopeRetextureBlack</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- SourceLink rejects SHA-256 commit ids (this repo uses the SHA-256 object format) -->
     <EnableSourceLink>false</EnableSourceLink>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
 
-    <!-- SPT install folder; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
+    <!-- The oldest SPT version this mod supports, the same as in SptVersion in Mod.cs. The mod is built against the files of
+         that server: it then loads on that version and on newer ones, but never on older ones -->
+    <OldestSpt>5.0.0</OldestSpt>
+    <SptRuntime Condition="'$(SptRuntime)' == ''">D:\SPT-Projects\_reference\spt5\server-$(OldestSpt)</SptRuntime>
+
+    <!-- SPT install folder a Release build deploys to; override with: dotnet build -c Release -p:SptDir=C:\path\to\SPT -->
     <SptDir Condition="'$(SptDir)' == ''">E:\SPT</SptDir>
     <!-- Server folder: "SPT_Runtime" on SPT 4.1+ (SP Forge checks this), "SPT" on 4.0 -->
     <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT_Runtime</SptServerFolder>
@@ -25,13 +30,27 @@
     <PackageDir>$(RepoRoot)\package</PackageDir>
   </PropertyGroup>
 
-  <!-- SPT 5 server assemblies from the install; never copied to the output -->
+  <!-- Server assemblies of the oldest supported SPT version; never copied to the output -->
   <ItemGroup>
-    <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptServer)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SPTarkov.Common"><HintPath>$(SptServer)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SPTarkov.DI"><HintPath>$(SptServer)\SPTarkov.DI.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SemanticVersioning"><HintPath>$(SptServer)\SemanticVersioning.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptRuntime)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.Common"><HintPath>$(SptRuntime)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.DI"><HintPath>$(SptRuntime)\SPTarkov.DI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SemanticVersioning"><HintPath>$(SptRuntime)\SemanticVersioning.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+
+  <!-- Stops the build when the server files or Mod.cs don't agree with the versions above -->
+  <Target Name="CheckVersions" BeforeTargets="ResolveAssemblyReferences">
+    <PropertyGroup>
+      <Metadata>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Mod.cs'))</Metadata>
+    </PropertyGroup>
+    <Error Condition="!$(Metadata.Contains('SptVersion { get; init; } = new(&quot;~$(OldestSpt)&quot;)'))" Text="SptVersion in Mod.cs must be ~$(OldestSpt)" />
+    <Error Condition="!$(Metadata.Contains(' Version { get; init; } = new(&quot;$(Version)&quot;)'))" Text="Version in Mod.cs must be $(Version)" />
+    <Error Condition="!Exists('$(SptRuntime)/SPTarkov.Server.Core.dll')" Text="No SPT $(OldestSpt) server files in $(SptRuntime)" />
+    <GetAssemblyIdentity AssemblyFiles="$(SptRuntime)/SPTarkov.Common.dll;$(SptRuntime)/SPTarkov.DI.dll;$(SptRuntime)/SPTarkov.Server.Core.dll">
+      <Output TaskParameter="Assemblies" ItemName="SptFile" />
+    </GetAssemblyIdentity>
+    <Error Condition="'%(SptFile.Version)' != '$(OldestSpt).0'" Text="The server files in $(SptRuntime) are version %(SptFile.Version), but the mod must be built against $(OldestSpt)" />
+  </Target>
 
   <!--
     Release build: deploys the DLL + bundles (from tools\build_bundles.py) into the SPT install, and writes
@@ -53,7 +72,7 @@
     <Message Importance="high" Text="[ScopeRetextureBlack] deployed to $(DeployDir)" />
 
     <RemoveDir Directories="$(PackageDir)" />
-    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="ZipOne" Properties="ZipRoot=%(_ZipRoots.Identity);Configuration=$(Configuration);SptDir=$(SptDir)" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="ZipOne" Properties="ZipRoot=%(_ZipRoots.Identity);Configuration=$(Configuration);SptDir=$(SptDir);SptRuntime=$(SptRuntime)" />
   </Target>
 
   <Target Name="ZipOne">

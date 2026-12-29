@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+- The Black Schmidt & Bender PM II 1-8x24 now works with the Peacekeeper SR-25 kills task.
+- The black scopes also fit mounts that other mods add late while the server starts.
+- Settings missing from your `config.json` are added automatically with their default values. Your existing settings are unchanged.
+
 ## 2.0.0
 - For SPT 5.0.x. SPT 4.1.x stays on 1.1.0.
 - All five black scopes and the TANGO6T (Black) and EOTech Vudu reticles, rebuilt from SPT 5's own files.
