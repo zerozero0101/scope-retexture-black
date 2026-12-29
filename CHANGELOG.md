@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+- The original Leupold Mark 4 MR/T TS-30A2 now zooms from 1.5x to 8x (was 2.5x) and gets a new reticle: thin lines, a red cross, black lines to the edge and one mark per mil at 8x.
+- The original March Tactical 3-24x42 FFP now zooms from 1.5x to 24x (was 3x) and gets a new reticle in mils, based on the layout of the PM II 5-25x56, with a red cross and black lines to the edge.
+- Both show the new zoom in their name and description. Set `"TS30A2Original": true` or `"MarchTacticalOriginal": true` in `config.json` to get the original zoom, reticle and name back.
+- New look for the Razor HD (Black) and the PM II 1-8x24 (Black).
+
 ## 2.1.0
 - The Black Schmidt & Bender PM II 1-8x24 now works with the Peacekeeper SR-25 kills task.
 - The black scopes also fit mounts that other mods add late while the server starts.

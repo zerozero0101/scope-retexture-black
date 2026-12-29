@@ -2,6 +2,7 @@
 
 - Adds black versions of five scopes as **new, separate items**.
 - Modifies the reticles of the TANGO6T (Black), the EOTech Vudu and the DEON March-F Shorty, which you can switch back to the original reticles via configuration.
+- Gives the Leupold Mark 4 MR/T TS-30A2 (1.5x-8x) and the March Tactical FFP (1.5x-24x) a wider zoom range and a new reticle, which you can also switch back.
 - The Black Schmidt & Bender PM II 1-8x24 works with the Peacekeeper SR-25 kills task.
 - Disclaimer: An AI Agent was used to do most of the work in this mod.
 
@@ -25,6 +26,12 @@ The reticles of the TANGO6T (Black), the EOTech Vudu and the DEON March-F Shorty
 |---|---|---|
 | ![TANGO6T (Black) with the Razor HD reticle](docs/reticle_tango6t.png) | ![EOTech Vudu with the custom reticle](docs/reticle_vudu.png) | ![DEON March-F Shorty with the custom reticle](docs/reticle_march_f_shorty.png) |
 
+The original Leupold TS-30A2 and March Tactical also get a wider zoom range:
+
+| Leupold Mark 4 MR/T TS-30A2, 1.5x-8x (SPT 5 version only) | March Tactical FFP, 1.5x-24x (SPT 5 version only) |
+|---|---|
+| ![Leupold TS-30A2 with the custom reticle at 1.5x](docs/reticle_ts30a2.png) | ![March Tactical with the custom reticle at 24x](docs/reticle_march_tactical.png) |
+
 ## Features
 
 - Same stats and availability rules as the originals.
@@ -46,7 +53,9 @@ In the `config.json` you can set which reticle you want to use (run the server a
 {
   "Tango6TOriginalReticle": false,
   "VuduOriginalReticle": false,
-  "MarchFShortyOriginalReticle": false
+  "MarchFShortyOriginalReticle": false,
+  "TS30A2Original": false,
+  "MarchTacticalOriginal": false
 }
 ```
 
@@ -55,6 +64,8 @@ In the `config.json` you can set which reticle you want to use (run the server a
 | `Tango6TOriginalReticle` | Uses the Razor HD reticle | Uses the original TANGO6T reticle |
 | `VuduOriginalReticle` | Uses the custom reticle shown in the screenshot | Uses the original Vudu reticle |
 | `MarchFShortyOriginalReticle` (SPT 5 version only) | Uses the custom reticle shown in the screenshot | Uses the original March-F Shorty reticle |
+| `TS30A2Original` (SPT 5 version only) | Leupold TS-30A2 with 1.5x-8x zoom and the new reticle | Original 2.5x-8x zoom, reticle and name |
+| `MarchTacticalOriginal` (SPT 5 version only) | March Tactical FFP with 1.5x-24x zoom and the new reticle | Original 3x-24x zoom, reticle and name |
 
 ## Observations
 
@@ -97,8 +108,10 @@ loaded; before profiles and the trader/flea snapshots):
 The bundles are recoloured copies of SPT 5's own bundle for each scope. Only the albedo (`_MainTex`) changes; normal, gloss and reticle textures are untouched.
 The TANGO6T's second bundle (`<base>.razor_reticle.bundle` in `source_bundles\`) also went through `reticle_swap.py` and `thin_posts.py`.
 The Vudu bundle (`<base>.lines_reticle.bundle`) is the game's own with only the reticle mesh changed by `vudu_lines.py`, and the
-March-F Shorty bundle (`<base>.arms_reticle.bundle`) the same with `march_lines.py`. `set_depth_bias.py <bundle> 0.3` then keeps the reticle whole under
-recoil in the Razor, both TANGO6T and the March-F Shorty bundles.
+March-F Shorty bundle (`<base>.arms_reticle.bundle`) the same with `march_lines.py`.
+The TS-30A2 (`ts30a2_reticle.py`) and March Tactical (`march_tactical_reticle.py`) bundles (`<base>.mil_reticle.bundle`) are the game's own with only the reticle changed;
+their zoom comes from the item's `Zooms`, `MinMaxFov` and `AdjustableOpticSensitivity`, set in `Mod.cs`. `set_depth_bias.py <bundle> 0.3` then keeps the reticle whole under
+recoil in the Razor, both TANGO6T, the March-F Shorty, the TS-30A2 and the March Tactical bundles.
 All brightness targets are texture medians in sRGB, chosen so `median x material _Color` matches the reference.
 
 | Scope | Tool and settings |

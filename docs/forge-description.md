@@ -1,4 +1,8 @@
-Adds black versions of five scopes as **new, separate items**. The originals stay in the game, so both versions are available. It also gives the EOTech Vudu a new reticle, which you can switch off.
+- Adds black versions of five scopes as **new, separate items**.
+- Modifies the reticles of the TANGO6T (Black), the EOTech Vudu and the DEON March-F Shorty, which you can switch back to the original reticles via configuration.
+- Gives the Leupold Mark 4 MR/T TS-30A2 (1.5x-8x) and the March Tactical FFP (1.5x-24x) a wider zoom range and a new reticle, which you can also switch back (SPT 5 version only).
+- The Black Schmidt & Bender PM II 1-8x24 works with the Peacekeeper SR-25 kills task.
+- Disclaimer: An AI Agent was used to do most of the work in this mod.
 
 ![Preview](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/preview.png)
 
@@ -9,30 +13,74 @@ Adds black versions of five scopes as **new, separate items**. The originals sta
 - Schmidt & Bender PM II 3-20x50 (Black)
 - Schmidt & Bender PM II 5-25x56 (Black)
 
+### Reticle Retexture
+The reticles of the TANGO6T (Black), the EOTech Vudu and the DEON March-F Shorty are changed by default. The Leupold TS-30A2 and the March Tactical also get a wider zoom range. You can switch back to the originals in the `config.json`, explained below.
+
+**TANGO6T 1-6x24 (Black)**
+
+![TANGO6T (Black) with the Razor HD reticle](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_tango6t.png)
+
+**EOTech Vudu 1-6x24**
+
+![EOTech Vudu with the custom reticle](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_vudu.png)
+
+**DEON March-F Shorty 1-8x24** (SPT 5 version only)
+
+![DEON March-F Shorty with the custom reticle](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_march_f_shorty.png)
+
+**Leupold Mark 4 MR/T TS-30A2, 1.5x-8x** (SPT 5 version only)
+
+![Leupold TS-30A2 with the custom reticle](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_ts30a2.png)
+
+**March Tactical FFP, 1.5x-24x** (SPT 5 version only)
+
+![March Tactical with the custom reticle at 24x](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_march_tactical.png)
+
 ### Features
-- Same stats, weight and flea market rules as the originals
-- Fits every mount the original fits, including mounts added by other mods
-- Sold by the same traders as the originals, at the same price or barter, loyalty level, buy limit and quest unlock
-- Scopes that no trader sells (TANGO6T) stay flea market only, like the original
-- Optional reticles for the TANGO6T (Black) and the EOTech Vudu (see Settings); the other reticles are unchanged
-- Changes no game files, other mods' files, bot loadouts or loot tables
+- The black scopes have the same stats and availability rules as the originals.
+- Fits every mount the original fits.
+- Doesn't change bot loadouts or loot tables (the scopes don't spawn in weapon boxes, weapon crates, etc.)
 
 ### Installation
-Extract the zip into your SPT folder. It contains `SPT_Runtime\user\mods\ScopeRetextureBlack`. Restart the server. No client plugin is needed. When updating, also clear the game's temp files in the launcher.
+- Extract the zip into your SPT folder.
+- When updating this mod, clear your temp files in the SPT launcher before launching the game.
 
 ### Settings (config.json)
-The server creates `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json` on the first start. Restart the server and the game after a change.
-- `Tango6TOriginalReticle`: `false` (default) gives the TANGO6T (Black) the Vortex Razor HD reticle with thinner thick lines; `true` keeps its original reticle.
-- `VuduOriginalReticle`: `false` (default) gives every EOTech Vudu 1-6x24 a reticle without the outer circle and with three black lines; `true` leaves the Vudu unchanged.
+The mod has a config file, `SPT_Runtime\user\mods\ScopeRetextureBlack\config.json`. It isn't included in the zip: the server creates it automatically the first time it starts with the mod, or whenever the file is missing.
 
-**TANGO6T (Black) with the new reticle**
+In the `config.json` you can set which reticle you want to use (run the server at least once for the mod to create the file):
 
-![TANGO6T (Black)](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_tango6t.png)
+```json
+{
+  "Tango6TOriginalReticle": false,
+  "VuduOriginalReticle": false,
+  "MarchFShortyOriginalReticle": false,
+  "TS30A2Original": false,
+  "MarchTacticalOriginal": false
+}
+```
 
-**EOTech Vudu with the new reticle**
+**Tango6TOriginalReticle**
+- `false` (default): uses the Razor HD reticle
+- `true`: uses the original TANGO6T reticle
 
-![EOTech Vudu](https://raw.githubusercontent.com/zerozero0101/scope-retexture-black/main/docs/reticle_vudu.png)
+**VuduOriginalReticle**
+- `false` (default): uses the custom reticle shown in the screenshot
+- `true`: uses the original Vudu reticle
 
-### CompatibilityBuilt and tested on SPT 4.1.6 and 4.1.7. Works with WTT-ContentBackport, whose scope models the black versions are based on.
+**MarchFShortyOriginalReticle** (SPT 5 version only)
+- `false` (default): uses the custom reticle shown in the screenshot
+- `true`: uses the original March-F Shorty reticle
 
-Source and recolour tools: https://github.com/zerozero0101/scope-retexture-black
+**TS30A2Original** (SPT 5 version only)
+- `false` (default): 1.5x-8x zoom and the custom reticle shown in the screenshot
+- `true`: the original 2.5x-8x zoom, reticle and name
+
+**MarchTacticalOriginal** (SPT 5 version only)
+- `false` (default): 1.5x-24x zoom and the custom reticle shown in the screenshot
+- `true`: the original 3x-24x zoom, reticle and name
+
+### Observations
+- Restart the server and the game after a configuration change.
+- If a setting is missing, i.e. after an update, the server adds the missing entries in the configuration file with the default value for that entry. Your existing settings are unchanged.
+- If the configuration file is broken, the server console shows a warning and the default values are used for everything. Fix it, or delete it to get a new one.

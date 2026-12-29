@@ -1,11 +1,13 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Models.Spt.Tables;
@@ -20,7 +22,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Scope Retexture - Black";
     public string Author { get; init; } = "zerozero0101";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("2.1.0");
+    public SemanticVersioning.Version Version { get; init; } = new("2.2.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -38,7 +40,7 @@ public record ModMetadata : IModMetadata
 /// traders are loaded, and before profiles (600000) and the trader assort snapshot (700000).
 /// </summary>
 [Injectable(TypePriority = OnLoadOrder.TraderRegistration + 1)]
-public class BlackScopes(
+public partial class BlackScopes(
     ISptLogger<BlackScopes> logger,
     ModHelper modHelper,
     CustomItemService customItemService,
@@ -71,13 +73,22 @@ public class BlackScopes(
     private const string MarchBundle = BundleFolder + "scope_30mm_march_f_shorty_1_8x24_black_arms_reticle.bundle";
     private const string VuduBundle = BundleFolder + "scope_30mm_eotech_vudu_1_6x24_black_lines_reticle.bundle";
 
+    private const string TS30A2 = "68caad7f933990601c07f47c"; // Leupold Mark 4 MR/T TS-30A2 2.5-8x36
+    private const string TS30A2Bundle = BundleFolder + "scope_30mm_leupold_mark_4_mr_t_ts_30a2_25_8x36_black_mil_reticle.bundle";
+    private const string MarchTactical = "57c5ac0824597754771e88a9"; // March Tactical 3-24x42 FFP
+    private const string MarchTacticalBundle = BundleFolder + "scope_30mm_march_tactical_3-24x42_black_mil_reticle.bundle";
+
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         var modPath = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
         var config = Config.Read(System.IO.Path.Combine(modPath, Config.FileName), m => logger.Info($"{Tag} {m}"), m => logger.Warning($"{Tag} {m}"));
         logger.Info($"{Tag} TANGO6T (Black) reticle: {(config[Config.Tango6T] ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config[Config.Vudu] ? "original" : "black lines, no circle")}; March-F Shorty reticle: {(config[Config.MarchFShorty] ? "original" : "longer red arms, no circle")}");
+        logger.Info($"{Tag} TS-30A2: {(config[Config.TS30A2] ? "original" : "1.5x-8x, new reticle")}; March Tactical: {(config[Config.MarchTactical] ? "original" : "1.5x-24x, new reticle")}");
         if (!config[Config.Vudu]) UseReticle(Vudu, "Vudu", VuduBundle, modPath);
         if (!config[Config.MarchFShorty]) UseReticle(MarchFShorty, "March-F Shorty", MarchBundle, modPath);
+        // widest field of view and slowest sensitivity: the scope's own field of view x zoom (26 and 24.5), and 0.455 / zoom
+        if (!config[Config.TS30A2] && UseReticle(TS30A2, "TS-30A2", TS30A2Bundle, modPath)) WidenZoom(TS30A2, 2.5, 17.3333f, OldTS30A2Zoom());
+        if (!config[Config.MarchTactical] && UseReticle(MarchTactical, "March Tactical", MarchTacticalBundle, modPath)) WidenZoom(MarchTactical, 3, 16.3333f, OldMarchZoom());
         var made = 0;
         foreach (var s in Scopes)
         {
@@ -96,19 +107,61 @@ public class BlackScopes(
     }
 
     /// <summary>An original scope (no copy) shows this mod's bundle, where only the reticle differs.</summary>
-    private void UseReticle(string id, string name, string bundle, string modPath)
+    private bool UseReticle(string id, string name, string bundle, string modPath)
     {
         try
         {
             if (!templates.Items.TryGetValue(id, out var scope)) throw new Exception("not found");
             if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", bundle))) throw new Exception($"bundle {bundle} missing");
             scope.Properties!.Prefab = new Prefab { Path = bundle, Rcid = "" };
+            return true;
         }
         catch (Exception e)
         {
             logger.Error($"{Tag} {name} {id}: {e.Message}");
+            return false;
         }
     }
+
+    private const double LowZoom = 1.5;
+
+    /// <summary>
+    /// The scope starts at 1.5x instead of <paramref name="from"/>; its highest zoom stays. The game writes the "Sight
+    /// magnification" field from Zooms. Name, short name and description get the new number in every language.
+    /// </summary>
+    private void WidenZoom(string id, double from, float widestFov, Regex oldZoom)
+    {
+        var p = templates.Items[id].Properties!;
+        var zooms = p.Zooms?.ToList();
+        if (zooms is not [[var low, var high]] || Math.Abs(low - from) > 0.001 || p.MinMaxFov is not { } fov)
+        {
+            logger.Warning($"{Tag} {id}: its zoom was changed by something else, left as it is");
+            return;
+        }
+        p.Zooms = [[LowZoom, high]];
+        p.MinMaxFov = new Vector3(widestFov, fov.Y, fov.Z);
+        p.AdjustableOpticSensitivity = 0.3033;
+
+        foreach (var lazy in locales.Global.Values)
+        {
+            lazy.AddTransformer(d =>
+            {
+                if (d == null) return d;
+                foreach (var key in new[] { $"{id} Name", $"{id} ShortName", $"{id} Description" })
+                    if (d.TryGetValue(key, out var text) && text != null)
+                        d[key] = oldZoom.Replace(text, m => m.Groups["comma"].Success ? "1,5" : "1.5");
+                return d;
+            });
+        }
+    }
+
+    /// <summary>"2.5" or "2,5"</summary>
+    [GeneratedRegex(@"(?<![\d.,])2(?:\.|(?<comma>,))5(?!\d)")]
+    private static partial Regex OldTS30A2Zoom();
+
+    /// <summary>The 3 of "3-24"</summary>
+    [GeneratedRegex(@"(?<![\d.,])3(?=\s*-\s*24)")]
+    private static partial Regex OldMarchZoom();
 
     private bool CreateBlackScope(MongoId src, MongoId id, string bundle, string modPath)
     {

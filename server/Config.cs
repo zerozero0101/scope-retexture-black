@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace ScopeRetextureBlack;
 
 /// <summary>
-/// config.json: true = the scope keeps its own reticle, false (default) = this mod's reticle.
+/// config.json: true = the scope keeps its own reticle (and zoom), false (default) = this mod's.
 /// A missing file is created. Settings missing from an older file are added with the default; everything else in
 /// it stays as it is, comments included. A broken file is never written to.
 /// </summary>
@@ -14,9 +14,11 @@ public static class Config
     public const string Tango6T = "Tango6TOriginalReticle";
     public const string Vudu = "VuduOriginalReticle";
     public const string MarchFShorty = "MarchFShortyOriginalReticle";
+    public const string TS30A2 = "TS30A2Original";
+    public const string MarchTactical = "MarchTacticalOriginal";
 
     /// <summary>Every setting. A new one only needs to be added here to reach existing files.</summary>
-    private static readonly string[] Settings = [Tango6T, Vudu, MarchFShorty];
+    private static readonly string[] Settings = [Tango6T, Vudu, MarchFShorty, TS30A2, MarchTactical];
 
     private static readonly JsonDocumentOptions Options = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
