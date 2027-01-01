@@ -1,12 +1,13 @@
 ﻿using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
+using System.Text.RegularExpressions;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Models.Spt.Tables;
@@ -21,7 +22,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Scope Retexture - Black";
     public string Author { get; init; } = "zerozero0101";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("1.1.0");
+    public SemanticVersioning.Version Version { get; init; } = new("1.2.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -39,7 +40,7 @@ public record ModMetadata : IModMetadata
 /// traders are loaded, and before profiles (600000) and the trader assort snapshot (700000).
 /// </summary>
 [Injectable(TypePriority = OnLoadOrder.TraderRegistration + 1)]
-public class BlackScopes(
+public partial class BlackScopes(
     ISptLogger<BlackScopes> logger,
     ModHelper modHelper,
     CustomItemService customItemService,
@@ -48,7 +49,7 @@ public class BlackScopes(
     TradersTable traders,
     ICloner cloner) : IOnLoad
 {
-    private const string Tag = "[Scope Retexture - Black]";
+    internal const string Tag = "[Scope Retexture - Black]";
     private const string NameSuffix = " (Black)";
     private const string BundleFolder = "assets/content/items/scoperetextureblack/";
 
@@ -56,7 +57,7 @@ public class BlackScopes(
     /// (original item, black copy id, bundle base name). Ids are fixed so profiles keep their items:
     /// prefix 6b286c00 (2026-12-21) + md5("ScopeRetextureBlack:item:" + original)[0..16].
     /// </summary>
-    private static readonly (string Source, string Id, string Bundle)[] Scopes =
+    internal static readonly (string Source, string Id, string Bundle)[] Scopes =
     [
         ("618ba27d9008e4636a67f61d", "6b286c00c982ebadbcf8979f", "scope_30mm_razor_hd_gen_2_1_6x24"), // Vortex Razor HD Gen.2 1-6x24
         ("617151c1d92c473c770214ab", "6b286c0009bb4a8c699ce529", "scope_30mm_s&b_pm_ii_1_8x24"),      // S&B PM II 1-8x24
@@ -65,26 +66,38 @@ public class BlackScopes(
         ("62850c28da09541f43158cca", "6b286c00c8dbf0ca53ebca7f", "scope_34mm_s&b_pm_ii_5_25x56"),     // S&B PM II 5-25x56
     ];
 
-    private const string ConfigFile = "config.json";
-    private const string TangoSetting = "Tango6TOriginalReticle";
-    private const string VuduSetting = "VuduOriginalReticle";
     private const string Tango6T = "6567e7681265c8a131069b0f";
     private const string RazorReticleSuffix = "_razor_reticle";
     private const string Vudu = "5b3b99475acfc432ff4dcbee"; // EOTech Vudu 1-6x24
     private const string VuduBundle = BundleFolder + "scope_30mm_eotech_vudu_1_6x24_black_lines_reticle.bundle";
+    private const string MarchFShorty = "6a3ceaff7047a606b90f5321"; // DEON March-F Shorty 1-8x24 (WTT-ContentBackport on SPT 4.1)
+    private const string MarchBundle = BundleFolder + "scope_30mm_march_f_shorty_1_8x24_black_arms_reticle.bundle";
+    private const string TS30A2 = "68caad7f933990601c07f47c"; // Leupold Mark 4 MR/T TS-30A2 2.5-8x36 (WTT-ContentBackport on SPT 4.1)
+    private const string TS30A2Bundle = BundleFolder + "scope_30mm_leupold_mark_4_mr_t_ts_30a2_25_8x36_black_mil_reticle.bundle";
+    private const string MarchTactical = "57c5ac0824597754771e88a9"; // March Tactical 3-24x42 FFP
+    private const string MarchTacticalBundle = BundleFolder + "scope_30mm_march_tactical_3-24x42_black_mil_reticle.bundle";
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         var modPath = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
-        var config = ReadConfig(System.IO.Path.Combine(modPath, ConfigFile));
-        logger.Info($"{Tag} TANGO6T (Black) reticle: {(config.Tango6T ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config.Vudu ? "original" : "black lines, no circle")}");
-        if (!config.Vudu) UseVuduLinesReticle(modPath);
+        var config = Config.Read(System.IO.Path.Combine(modPath, Config.FileName), m => logger.Info($"{Tag} {m}"), m => logger.Warning($"{Tag} {m}"));
+        logger.Info($"{Tag} TANGO6T (Black) reticle: {(config[Config.Tango6T] ? "original" : "Vortex Razor HD")}; Vudu reticle: {(config[Config.Vudu] ? "original" : "black lines, no circle")}; March-F Shorty reticle: {(config[Config.MarchFShorty] ? "original" : "longer red arms, no circle")}");
+        logger.Info($"{Tag} TS-30A2: {(config[Config.TS30A2] ? "original" : "1.5x-8x, new reticle")}; March Tactical: {(config[Config.MarchTactical] ? "original" : "1.5x-24x, new reticle")}");
+
+        if (!config[Config.Vudu]) UseReticle(Vudu, "Vudu", VuduBundle, modPath);
+        if (!config[Config.MarchFShorty]) UseReticle(MarchFShorty, "March-F Shorty", MarchBundle, modPath, optional: true);
+        // Widest field of view and slowest sensitivity on SPT 4.1.7 (fov*zoom = 25.0 -> 25.0/1.5 = 16.6667f, 0.455/1.5 = 0.3033)
+        if (!config[Config.TS30A2] && UseReticle(TS30A2, "TS-30A2", TS30A2Bundle, modPath, optional: true))
+            WidenZoom(TS30A2, 2.5, 16.6667f, OldTS30A2Zoom());
+        if (!config[Config.MarchTactical] && UseReticle(MarchTactical, "March Tactical", MarchTacticalBundle, modPath))
+            WidenZoom(MarchTactical, 3, 16.6667f, OldMarchZoom());
+
         var made = 0;
         foreach (var s in Scopes)
         {
             try
             {
-                var suffix = s.Source == Tango6T && !config.Tango6T ? RazorReticleSuffix : "";
+                var suffix = s.Source == Tango6T && !config[Config.Tango6T] ? RazorReticleSuffix : "";
                 if (CreateBlackScope(s.Source, s.Id, $"{s.Bundle}_black{suffix}", modPath)) made++;
             }
             catch (Exception e)
@@ -96,61 +109,70 @@ public class BlackScopes(
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// config.json: true = the scope keeps its own reticle, false (default) = this mod's reticle.
-    /// A missing file is created; a broken one is left as it is, with a warning.
-    /// </summary>
-    private (bool Tango6T, bool Vudu) ReadConfig(string path)
+    /// <summary>An original scope (no copy) shows this mod's bundle, where only the reticle differs.</summary>
+    private bool UseReticle(string id, string name, string bundle, string modPath, bool optional = false)
     {
         try
         {
-            if (!File.Exists(path))
+            if (!templates.Items.TryGetValue(id, out var scope))
             {
-                File.WriteAllText(path, $"{{\n  \"{TangoSetting}\": false,\n  \"{VuduSetting}\": false\n}}\n");
-                logger.Info($"{Tag} {ConfigFile} not found, created it with the default settings");
-                return (false, false);
+                if (optional)
+                {
+                    logger.Info($"{Tag} {name} ({id}) not found (requires WTT-ContentBackport on SPT 4.1), skipped");
+                    return false;
+                }
+                throw new Exception("not found");
             }
-
-            var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-            using var json = JsonDocument.Parse(File.ReadAllText(path), options);
-            return (ReadSetting(json.RootElement, TangoSetting), ReadSetting(json.RootElement, VuduSetting));
-        }
-        catch (JsonException e)
-        {
-            logger.Warning($"{Tag} {ConfigFile} is broken: {e.Message} Using the default settings (false). Fix it, or delete it to get a new one");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            logger.Warning($"{Tag} {ConfigFile} could not be read or created: {e.Message} Using the default settings (false)");
-        }
-        return (false, false);
-    }
-
-    private bool ReadSetting(JsonElement root, string name)
-    {
-        if (root.ValueKind == JsonValueKind.Object)
-            foreach (var p in root.EnumerateObject())
-                if (p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
-                    && p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                    return p.Value.GetBoolean();
-        logger.Warning($"{Tag} {ConfigFile}: \"{name}\" must be there and be true or false. Using false");
-        return false;
-    }
-
-    /// <summary>The original Vudu (no copy) shows this mod's bundle: no outer circle, three black lines.</summary>
-    private void UseVuduLinesReticle(string modPath)
-    {
-        try
-        {
-            if (!templates.Items.TryGetValue(Vudu, out var vudu)) throw new Exception("not found");
-            if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", VuduBundle))) throw new Exception($"bundle {VuduBundle} missing");
-            vudu.Properties!.Prefab = new Prefab { Path = VuduBundle, Rcid = "" };
+            if (!File.Exists(System.IO.Path.Combine(modPath, "bundles", bundle))) throw new Exception($"bundle {bundle} missing");
+            scope.Properties!.Prefab = new Prefab { Path = bundle, Rcid = "" };
+            return true;
         }
         catch (Exception e)
         {
-            logger.Error($"{Tag} Vudu {Vudu}: {e.Message}");
+            logger.Error($"{Tag} {name} {id}: {e.Message}");
+            return false;
         }
     }
+
+    private const double LowZoom = 1.5;
+
+    /// <summary>
+    /// The scope starts at 1.5x instead of <paramref name="from"/>; its highest zoom stays. The game writes the "Sight
+    /// magnification" field from Zooms. Name, short name and description get the new number in every language.
+    /// </summary>
+    private void WidenZoom(string id, double from, float widestFov, Regex oldZoom)
+    {
+        var p = templates.Items[id].Properties!;
+        var zooms = p.Zooms?.ToList();
+        if (zooms is not [[var low, var high]] || Math.Abs(low - from) > 0.001 || p.MinMaxFov is not { } fov)
+        {
+            logger.Warning($"{Tag} {id}: its zoom was changed by something else, left as it is");
+            return;
+        }
+        p.Zooms = [[LowZoom, high]];
+        p.MinMaxFov = new Vector3(widestFov, fov.Y, fov.Z);
+        p.AdjustableOpticSensitivity = 0.3033;
+
+        foreach (var lazy in locales.Global.Values)
+        {
+            lazy.AddTransformer(d =>
+            {
+                if (d == null) return d;
+                foreach (var key in new[] { $"{id} Name", $"{id} ShortName", $"{id} Description" })
+                    if (d.TryGetValue(key, out var text) && text != null)
+                        d[key] = oldZoom.Replace(text, m => m.Groups["comma"].Success ? "1,5" : "1.5");
+                return d;
+            });
+        }
+    }
+
+    /// <summary>"2.5" or "2,5"</summary>
+    [GeneratedRegex(@"(?<![\d.,])2(?:\.|(?<comma>,))5(?!\d)")]
+    private static partial Regex OldTS30A2Zoom();
+
+    /// <summary>The 3 of "3-24"</summary>
+    [GeneratedRegex(@"(?<![\d.,])3(?=\s*-\s*24)")]
+    private static partial Regex OldMarchZoom();
 
     private bool CreateBlackScope(MongoId src, MongoId id, string bundle, string modPath)
     {
@@ -185,7 +207,7 @@ public class BlackScopes(
         templates.Items[id].Properties!.Prefab = new Prefab { Path = key, Rcid = "" };
 
         AddLocales(src, id);
-        var lists = AddToCompatibilityLists(src, id);
+        var lists = Originals.AddToMounts(templates.Items.Values, src, id);
         var offers = CloneTraderOffers(src, id);
         logger.Info($"{Tag} {id} <- {source.Name}: {lists} mount/conflict lists, {offers} trader offer(s)");
         return true;
@@ -205,33 +227,6 @@ public class BlackScopes(
                 return d;
             });
         }
-    }
-
-    /// <summary>
-    /// Wherever the original fits (every mount, rail and weapon slot, vanilla or modded) or
-    /// conflicts with something, the black copy does too.
-    /// </summary>
-    private int AddToCompatibilityLists(MongoId src, MongoId id)
-    {
-        var count = 0;
-        void Add(HashSet<MongoId>? set)
-        {
-            if (set != null && set.Contains(src) && set.Add(id)) count++;
-        }
-        foreach (var it in templates.Items.Values)
-        {
-            var p = it.Properties;
-            if (p == null) continue;
-            Add(p.ConflictingItems);
-            foreach (var slots in new[] { p.Slots, p.Chambers, p.Cartridges })
-                foreach (var s in slots ?? [])
-                    foreach (var f in s.Properties?.Filters ?? [])
-                        Add(f.Filter);
-            foreach (var g in p.Grids ?? [])
-                foreach (var f in g.Properties?.Filters ?? [])
-                    Add(f.Filter);
-        }
-        return count;
     }
 
     /// <summary>

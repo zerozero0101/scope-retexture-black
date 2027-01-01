@@ -7,7 +7,7 @@
     <RootNamespace>ScopeRetextureBlack</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- SourceLink rejects SHA-256 commit ids (this repo uses the SHA-256 object format) -->
@@ -19,6 +19,7 @@
     <!-- Server folder: "SPT_Runtime" on SPT 4.1+ (SP Forge checks this), "SPT" on 4.0 -->
     <SptServerFolder Condition="'$(SptServerFolder)' == ''">SPT_Runtime</SptServerFolder>
     <SptServer>$(SptDir)\$(SptServerFolder)</SptServer>
+    <SptRefDir Condition="'$(SptRefDir)' == ''">$(SptServer)</SptRefDir>
     <DeployDir>$(SptServer)\user\mods\ScopeRetextureBlack</DeployDir>
     <RepoRoot>$(MSBuildProjectDirectory)\..</RepoRoot>
     <DistDir>$(RepoRoot)\dist</DistDir>
@@ -27,10 +28,10 @@
 
   <!-- SPT 4.1.x server assemblies from the install; never copied to the output -->
   <ItemGroup>
-    <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptServer)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SPTarkov.Common"><HintPath>$(SptServer)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SPTarkov.DI"><HintPath>$(SptServer)\SPTarkov.DI.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="SemanticVersioning"><HintPath>$(SptServer)\SemanticVersioning.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.Server.Core"><HintPath>$(SptRefDir)\SPTarkov.Server.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.Common"><HintPath>$(SptRefDir)\SPTarkov.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTarkov.DI"><HintPath>$(SptRefDir)\SPTarkov.DI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SemanticVersioning"><HintPath>$(SptRefDir)\SemanticVersioning.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
   <!--
